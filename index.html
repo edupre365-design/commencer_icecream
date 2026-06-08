@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>아이스크림 가게</title>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; -webkit-text-size-adjust: 100%; }
+    body { font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; background: #FCE7F3; color: #1f2937; }
+    img { max-width: 100%; height: auto; }
+    button { font-family: inherit; }
+    input { font-family: inherit; }
+    input[type=number] { -moz-appearance: textfield; }
+    input[type=number]::-webkit-outer-spin-button,
+    input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    #root { height: 100%; }
+    .scrollY::-webkit-scrollbar { width: 6px; }
+    .scrollY::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.18); border-radius: 3px; }
+    .scrollY::-webkit-scrollbar-track { background: transparent; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes floatY { 0%,100% { transform: translateY(0) rotate(-4deg);} 50% { transform: translateY(-12px) rotate(4deg);} }
+    @keyframes pop { 0% { opacity:0; transform: scale(.7);} 80% { transform: scale(1.06);} 100% { opacity:1; transform: scale(1);} }
+    @keyframes dotPulse { 0%, 100% { opacity:.25; transform: scale(.8);} 50% { opacity:1; transform: scale(1);} }
+    @keyframes waveOut { 0% { transform: scale(0.4); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(2.4); opacity: 0; } }
+    @keyframes phoneBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+    @keyframes slideUp { 0% { opacity:0; transform: translateY(20px);} 100% { opacity:1; transform: translateY(0);} }
+    @keyframes fade { 0% { opacity:0; } 100% { opacity:1; } }
+  </style>
+</head>
+<body>
+  <div id="root">
+    <div style="display:flex;align-items:center;justify-content:center;height:100vh;color:#F472B6;font-size:18px;">
+      <div style="text-align:center;">
+        <div style="width:48px;height:48px;border:5px solid #FCE7F3;border-top-color:#F472B6;border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 16px;"></div>
+        <div>로딩 중...</div>
+      </div>
+    </div>
+  </div>
+  <script type="text/babel" data-presets="react" data-type="module">
+const { useState, useEffect, useRef } = React;
+
+// ─── 맛 카탈로그 ───
+const FLAVORS = [
+  { key: "vanilla",       name: "바닐라",       image: "vanilla.png" },
+  { key: "choco",         name: "초코",         image: "choco.png" },
+  { key: "strawberry",    name: "딸기",         image: "strawberry.png" },
+  { key: "cookiencream",  name: "쿠키앤크림",   image: "cookiencream.png" },
+  { key: "cherry",        name: "체리",         image: "cherry.png" },
+  { key: "cheese",        name: "치즈",         image: "cheese.png" },
+  { key: "milk",          name: "우유",         image: "milk.png" },
+  { key: "choco_banana",  name: "초코바나나",   image: "choco_banana.png" },
+  { key: "mint_choco",    name: "민트초코",     image: "mint_choco.png" },
+  { key: "mango_yogurt",  name: "망고요거트",   image: "mango_yogurt.png" },
+  { key: "orange",        name: "오렌지",       image: "orange.png" },
+  { key: "sherbet",       name: "샤베트",       image: "sherbet.png" },
+  { key: "soda",          name: "소다",         image: "soda.png" },
+  { key: "peach",         name: "복숭아",       image: "peach.png" },
+  { key: "rainbow",       name: "무지개",       image: "rainbow.png" },
+  { key: "matcha",        name: "녹차",         image: "matcha.png" },
+  { key: "matcha_choco",  name: "녹차초코",     image: "matcha_choco.png" },
+  { key: "peanut_cookie", name: "땅콩쿠키",     image: "peanut_cookie.png" },
+  { key: "blueberry",     name: "블루베리",     image: "blueberry.png" }, // 카탈로그에 있되 기본 비활성
+];
+const flavorMap = Object.fromEntries(FLAVORS.map(f => [f.key, f]));
+
+const DEFAULT_FLAVOR_KEYS = [
+  "vanilla", "choco", "strawberry", "cookiencream", "cherry", "cheese", "milk", "choco_banana",
+  "mint_choco", "mango_yogurt", "orange", "sherbet", "soda", "peach", "rainbow", "matcha",
+  "matcha_choco", "peanut_cookie",
+];
+
+// ─── 테마 6색 ───
+const PALETTE = [
+  { label: "연분홍", value: "#F472B6", bgFrom: "#FCE7F3", bgTo: "#FBCFE8" },
+  { label: "분홍",   value: "#DB2777", bgFrom: "#FBCFE8", bgTo: "#F9A8D4" },
+  { label: "하늘",   value: "#0EA5E9", bgFrom: "#E0F2FE", bgTo: "#BAE6FD" },
+  { label: "파랑",   value: "#3B82F6", bgFrom: "#DBEAFE", bgTo: "#BFDBFE" },
+  { label: "연보라",  value: "#A78BFA", bgFrom: "#EDE9FE", bgTo: "#DDD6FE" },
+  { label: "연노랑",  value: "#FBBF24", bgFrom: "#FEF9C3", bgTo: "#FEF08A" },
+];
+const themeOf = v => PALETTE.find(p => p.value === v) || PALETTE[0];
+const bgOf = t => `linear-gradient(160deg, ${t.bgFrom} 0%, ${t.bgTo} 100%)`;
+
+const CONTAINERS = [
+  { key: "cone", name: "콘", image: "cone.png" },
+  { key: "cup",  name: "컵", image: "cup.png" },
+];
+
+const DEFAULT_SETTINGS = {
+  storeName: "아이스크림 가게",
+  themeColor: "#F472B6", // 연분홍 기본
+  useVibrationBell: true,
+  prices: {
+    cone: [2000, 4000, 6000], // [1맛, 2맛, 3맛]
+    cup:  [2000, 4000, 6000],
+  },
+  flavorKeys: [...DEFAULT_FLAVOR_KEYS], // 사용자 정렬된 맛 키 배열
+};
+
+const fmtMoney = n => (n || 0).toLocaleString("ko-KR") + "원";
+
+const todayKey = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+};
+const nextOrderNumber = () => {
+  let data = { date: todayKey(), number: 0 };
+  try {
+    const stored = localStorage.getItem("icecream-order");
+    if (stored) {
+      const p = JSON.parse(stored);
+      if (p.date === todayKey()) data = p;
+    }
+  } catch {}
+  const next = data.number + 1;
+  try { localStorage.setItem("icecream-order", JSON.stringify({ date: todayKey(), number: next })); } catch {}
+  return next;
+};
+
+const newCartId = () => `c_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+const isStandaloneMode = () => {
+  try {
+    return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+           window.navigator.standalone === true;
+  } catch (e) { return false; }
+};
+
+const toggleFullscreen = () => {
+  if (isStandaloneMode()) {
+    alert("이미 전체화면(앱) 모드로 실행 중이에요.");
+    return;
+  }
+  const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+  if (!fsEl) {
+    const el = document.documentElement;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    const fail = () => alert(
+      "이 브라우저는 전체화면을 직접 지원하지 않아요.\n\n" +
+      "iPhone Safari에서 사파리 UI까지 숨기시려면:\n" +
+      "1) 사파리 하단의 공유 버튼(□↑) 누르기\n" +
+      "2) '홈 화면에 추가' 선택\n" +
+      "3) 홈 화면에 생긴 아이콘으로 다시 열기"
+    );
+    if (req) {
+      try {
+        const p = req.call(el);
+        if (p && typeof p.catch === "function") p.catch(fail);
+      } catch (e) { fail(); }
+    } else {
+      fail();
+    }
+  } else {
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    if (exit) {
+      try { exit.call(document); } catch (e) {}
+    }
+  }
+};
+
+// ─── 스마트 결제 SVG (NFC 일러스트) ───
+function SmartPaySVG({ color }) {
+  return (
+    <svg viewBox="0 0 320 300" style={{ width: "min(70vw, 280px)", height: "auto", display: "block", margin: "0 auto" }} aria-hidden="true">
+      <g>
+        <rect x="60" y="220" width="200" height="64" rx="12" fill="#1f2937" />
+        <rect x="68" y="228" width="184" height="40" rx="8" fill="#0f172a" />
+        <rect x="80" y="240" width="160" height="16" rx="4" fill={color} opacity="0.9" />
+        <text x="160" y="278" textAnchor="middle" fill="#94a3b8" fontSize="11" fontWeight="700">CARD READER</text>
+      </g>
+      <g transform="translate(160 220)">
+        {[0, 0.5, 1].map((delay, i) => (
+          <circle key={i} cx="0" cy="0" r="22" fill="none" stroke={color} strokeWidth="4" style={{ animation: `waveOut 1.6s ease-out ${delay}s infinite`, transformOrigin: "160px 220px" }} />
+        ))}
+      </g>
+      <g style={{ animation: "phoneBob 2s ease-in-out infinite" }}>
+        <g transform="translate(90 18) rotate(-10 50 70)">
+          <rect x="0" y="0" width="100" height="150" rx="14" fill="#0f172a" />
+          <rect x="6" y="6" width="88" height="138" rx="10" fill="white" />
+          <circle cx="50" cy="13" r="2.2" fill="#0f172a" />
+          <rect x="14" y="26" width="72" height="100" rx="6" fill={`${color}18`} />
+          <circle cx="50" cy="64" r="16" fill={color} />
+          <text x="50" y="71" textAnchor="middle" fill="white" fontSize="22" fontWeight="900">₩</text>
+          <rect x="22" y="92" width="56" height="6" rx="3" fill={color} opacity="0.5" />
+          <rect x="30" y="105" width="40" height="5" rx="2.5" fill={color} opacity="0.35" />
+          <rect x="36" y="132" width="28" height="6" rx="3" fill="#0f172a" opacity="0.4" />
+        </g>
+      </g>
+    </svg>
+  );
+}
+
+function IceCreamKiosk() {
+  const [screen, setScreen]               = useState("main");
+  const [settings, setSettings]           = useState(DEFAULT_SETTINGS);
+  const [editSettings, setEditSettings]   = useState(DEFAULT_SETTINGS);
+  const [orderType, setOrderType]         = useState("eatin"); // eatin | takeout
+  const [currentBuild, setCurrentBuild]   = useState({ container: null, scoopCount: 0 });
+  const [currentFlavors, setCurrentFlavors] = useState([]); // 현재 만드는 아이스크림의 선택 맛 key 배열
+  const [cart, setCart]                   = useState([]);
+  const [spoonCount, setSpoonCount]       = useState(1);
+  const [pickupTime, setPickupTime]       = useState(null);
+  const [paymentMethod, setPaymentMethod] = useState("");
+  const [orderNo, setOrderNo]             = useState(0);
+  const [dragState, setDragState]         = useState(null);
+  const [showAddMorePopup, setShowAddMorePopup] = useState(false);
+  const timerRef = useRef(null);
+
+  useEffect(() => {
+    const link = document.createElement("link");
+    link.href = "https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&display=swap";
+    link.rel = "stylesheet";
+    document.head.appendChild(link);
+    return () => { try { document.head.removeChild(link); } catch {} };
+  }, []);
+
+  useEffect(() => {
+    try {
+      const s = localStorage.getItem("icecream-settings");
+      if (s) {
+        const p = JSON.parse(s);
+        const merged = { ...DEFAULT_SETTINGS, ...p };
+        // 가격 안전성
+        if (!merged.prices || !Array.isArray(merged.prices.cone) || !Array.isArray(merged.prices.cup)) {
+          merged.prices = { ...DEFAULT_SETTINGS.prices };
+        }
+        // 맛 키 안전성
+        if (!Array.isArray(merged.flavorKeys)) merged.flavorKeys = [...DEFAULT_FLAVOR_KEYS];
+        else merged.flavorKeys = merged.flavorKeys.filter(k => flavorMap[k]);
+        if (merged.flavorKeys.length === 0) merged.flavorKeys = [...DEFAULT_FLAVOR_KEYS];
+        if (!PALETTE.some(t => t.value === merged.themeColor)) merged.themeColor = DEFAULT_SETTINGS.themeColor;
+        setSettings(merged);
+        setEditSettings(merged);
+      }
+    } catch {}
+  }, []);
+
+  useEffect(() => () => clearInterval(timerRef.current), []);
+
+  const theme = themeOf(settings.themeColor);
+  const editTheme = themeOf(editSettings.themeColor);
+  const th = theme.value;
+  const BG = bgOf(theme);
+
+  const openSettings = () => {
+    setEditSettings(JSON.parse(JSON.stringify(settings)));
+    setScreen("settings");
+  };
+
+  const saveSettings = () => {
+    if (!editSettings.storeName.trim()) { alert("가게 이름을 입력해 주세요."); return; }
+    for (const c of ["cone", "cup"]) {
+      for (let i = 0; i < 3; i++) {
+        const p = editSettings.prices[c][i];
+        if (!Number.isFinite(p) || p <= 0) { alert(`${c === "cone" ? "콘" : "컵"} ${i + 1}가지 맛 가격을 올바르게 입력해 주세요.`); return; }
+      }
+    }
+    if (!Array.isArray(editSettings.flavorKeys) || editSettings.flavorKeys.length < 1) {
+      alert("판매할 맛을 최소 1개 이상 등록해 주세요."); return;
+    }
+    setSettings(editSettings);
+    try { localStorage.setItem("icecream-settings", JSON.stringify(editSettings)); } catch {}
+    setScreen("main");
+  };
+
+  const startOrder = (type) => {
+    setOrderType(type);
+    setCart([]);
+    setCurrentBuild({ container: null, scoopCount: 0 });
+    setCurrentFlavors([]);
+    setSpoonCount(1);
+    setPickupTime(null);
+    setScreen("build");
+  };
+
+  const selectContainer = (key) => setCurrentBuild(b => ({ ...b, container: key }));
+  const selectScoopCount = (n) => {
+    setCurrentBuild(b => ({ ...b, scoopCount: n }));
+    setCurrentFlavors([]);
+    setScreen("flavor");
+  };
+  const cancelFlavor = () => {
+    setCurrentFlavors([]);
+    setCurrentBuild(b => ({ ...b, scoopCount: 0 }));
+    setScreen("build");
+  };
+
+  const addFlavor = (key) => {
+    if (currentFlavors.length >= currentBuild.scoopCount) return;
+    setCurrentFlavors(prev => [...prev, key]);
+  };
+  const removeFlavorAt = (idx) => {
+    setCurrentFlavors(prev => prev.filter((_, i) => i !== idx));
+  };
+
+  const confirmAddToCart = () => {
+    if (currentFlavors.length !== currentBuild.scoopCount) return;
+    setCart(prev => [...prev, {
+      id: newCartId(),
+      container: currentBuild.container,
+      scoopCount: currentBuild.scoopCount,
+      flavorKeys: [...currentFlavors]
+    }]);
+    setCurrentFlavors([]);
+    setCurrentBuild({ container: null, scoopCount: 0 });
+    setScreen("build");
+    setShowAddMorePopup(true);
+  };
+
+  const popupAddMore = () => setShowAddMorePopup(false);
+  const popupGoCheckout = () => {
+    setShowAddMorePopup(false);
+    const totalScoops = cart.reduce((s, it) => s + it.scoopCount, 0);
+    setSpoonCount(totalScoops);
+    if (orderType === "takeout") setPickupTime(null);
+    setScreen("confirm");
+  };
+
+  const removeCartItem = (id) => setCart(prev => prev.filter(c => c.id !== id));
+
+  const cartItemPrice = (item) => (settings.prices[item.container] || [])[item.scoopCount - 1] || 0;
+  const cartTotal = cart.reduce((s, it) => s + cartItemPrice(it), 0);
+
+  const proceedToConfirm = () => {
+    if (cart.length === 0) return;
+    const totalScoops = cart.reduce((s, it) => s + it.scoopCount, 0);
+    setSpoonCount(totalScoops);
+    if (orderType === "takeout") setPickupTime(null);
+    setScreen("confirm");
+  };
+
+  const proceedToPay = () => {
+    if (spoonCount < 0) return;
+    if (orderType === "takeout" && !pickupTime) { alert("이동 시간을 선택해 주세요."); return; }
+    setScreen("payment-method");
+  };
+
+  const doPay = (method) => {
+    setPaymentMethod(method);
+    setScreen("processing");
+    timerRef.current = setTimeout(() => {
+      const num = nextOrderNumber();
+      setOrderNo(num);
+      setScreen("done");
+      timerRef.current = setTimeout(() => {
+        setCart([]);
+        setOrderNo(0);
+        setPaymentMethod("");
+        setCurrentBuild({ container: null, scoopCount: 0 });
+        setCurrentFlavors([]);
+        setSpoonCount(1);
+        setPickupTime(null);
+        setShowAddMorePopup(false);
+        setScreen("main");
+      }, 4000);
+    }, 2800);
+  };
+
+  // ─── 드래그 정렬 (설정 맛 리스트) ───
+  const startDrag = (fromIdx) => (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragState({ fromIdx, currentIdx: fromIdx });
+    const onMove = (ev) => {
+      const rows = document.querySelectorAll('[data-flavor-row]');
+      let overIdx = null;
+      rows.forEach(el => {
+        const rect = el.getBoundingClientRect();
+        if (ev.clientY >= rect.top && ev.clientY <= rect.bottom) {
+          overIdx = parseInt(el.dataset.flavorRow, 10);
+        }
+      });
+      if (overIdx !== null) setDragState(s => s ? { ...s, currentIdx: overIdx } : null);
+    };
+    const onUp = () => {
+      setDragState(s => {
+        if (s && s.fromIdx !== s.currentIdx) {
+          setEditSettings(es => {
+            const arr = [...es.flavorKeys];
+            const [moved] = arr.splice(s.fromIdx, 1);
+            arr.splice(s.currentIdx, 0, moved);
+            return { ...es, flavorKeys: arr };
+          });
+        }
+        return null;
+      });
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  };
+
+  const FULL = { height: "100%", display: "flex", flexDirection: "column", fontFamily: "'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" };
+
+  const TopRightControls = () => (
+    <div style={{ position: "absolute", top: 16, right: 16, display: "flex", gap: 10, zIndex: 10 }}>
+      <button onClick={toggleFullscreen} aria-label="전체화면" style={{
+        background: "rgba(255,255,255,0.86)", border: "3px solid rgba(255,255,255,.95)",
+        borderRadius: "50%", width: "clamp(44px, 6.5vw, 58px)", height: "clamp(44px, 6.5vw, 58px)",
+        fontSize: "clamp(17px, 2.6vw, 22px)", display: "flex", alignItems: "center", justifyContent: "center",
+        boxShadow: `0 10px 22px ${th}30`, cursor: "pointer", backdropFilter: "blur(8px)"
+      }}>⛶</button>
+      <button onClick={openSettings} aria-label="설정" style={{
+        background: "rgba(255,255,255,0.86)", border: "3px solid rgba(255,255,255,.95)",
+        borderRadius: "50%", width: "clamp(44px, 6.5vw, 58px)", height: "clamp(44px, 6.5vw, 58px)",
+        fontSize: "clamp(19px, 3vw, 26px)", display: "flex", alignItems: "center", justifyContent: "center",
+        boxShadow: `0 10px 22px ${th}30`, cursor: "pointer", backdropFilter: "blur(8px)"
+      }}>⚙️</button>
+    </div>
+  );
+
+  // ───────────────── MAIN ─────────────────
+  if (screen === "main") return (
+    <div style={{ ...FULL, background: BG, position: "relative", overflow: "hidden", color: "#0f172a" }}>
+      <TopRightControls />
+
+      <img src="main.png" alt="" aria-hidden="true" style={{
+        position: "absolute", left: "2%", bottom: "3%", width: "min(32vw, 380px)",
+        opacity: 0.95, animation: "floatY 5s ease-in-out infinite",
+        pointerEvents: "none", userSelect: "none", filter: "drop-shadow(0 18px 24px rgba(15,23,42,.18))"
+      }} />
+      <img src="main2.png" alt="" aria-hidden="true" style={{
+        position: "absolute", right: "2%", bottom: "3%", width: "min(32vw, 380px)",
+        opacity: 0.95, animation: "floatY 6s ease-in-out infinite reverse",
+        pointerEvents: "none", userSelect: "none", filter: "drop-shadow(0 18px 24px rgba(15,23,42,.18))"
+      }} />
+
+      {["🍦","✦","♡","🍨","✦"].map((d, i) => (
+        <span key={i} style={{
+          position: "absolute",
+          left: ["8%","82%","20%","75%","50%"][i],
+          top:  ["12%","16%","68%","62%","8%"][i],
+          color: i % 2 ? `${th}88` : "rgba(255,255,255,.92)",
+          fontSize: ["34px","42px","28px","36px","30px"][i],
+          fontWeight: 900, pointerEvents: "none",
+          animation: `floatY ${3.5 + i * 0.4}s ease-in-out infinite`,
+        }}>{d}</span>
+      ))}
+
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "80px 24px 40px", position: "relative", zIndex: 2 }}>
+        <div style={{ textAlign: "center", marginBottom: "clamp(36px, 6vh, 64px)", animation: "pop .6s cubic-bezier(0.34, 1.56, 0.64, 1) both" }}>
+          <div style={{
+            fontSize: "clamp(42px, 8vw, 88px)", fontWeight: 900, letterSpacing: "-2px",
+            color: th, textShadow: "0 4px 0 #fff, 0 10px 24px rgba(15,23,42,.12)"
+          }}>{settings.storeName}</div>
+        </div>
+
+        <div style={{ display: "flex", gap: "clamp(14px, 3vw, 28px)", flexWrap: "wrap", justifyContent: "center", width: "100%", maxWidth: 760 }}>
+          {[
+            { type: "eatin",   label: "먹고 가기", emoji: "🥄" },
+            { type: "takeout", label: "포장하기", emoji: "🥡" },
+          ].map(b => (
+            <button key={b.type} onClick={() => startOrder(b.type)} style={{
+              flex: "1 1 280px", minWidth: 240, minHeight: 200,
+              background: "rgba(255,255,255,0.94)", color: "#0f172a",
+              border: `3px solid ${th}`, borderRadius: 28, padding: "32px 24px",
+              fontSize: "clamp(24px, 3.5vw, 34px)", fontWeight: 900,
+              cursor: "pointer", boxShadow: `0 14px 30px ${th}33`,
+              transition: "transform .2s",
+              display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12
+            }}
+            onMouseDown={e => e.currentTarget.style.transform = "scale(.97)"}
+            onMouseUp={e => e.currentTarget.style.transform = "scale(1)"}
+            onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}
+            >
+              <span style={{ fontSize: "clamp(50px, 7vw, 78px)" }}>{b.emoji}</span>
+              <span>{b.label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+
+  // ───────────────── SETTINGS ─────────────────
+  if (screen === "settings") {
+    const eth = editTheme.value;
+    const flavorKeys = editSettings.flavorKeys || [];
+    const enabledSet = new Set(flavorKeys);
+    const disabledFlavors = FLAVORS.filter(f => !enabledSet.has(f.key));
+
+    const togglePrice = (container, idx, v) => {
+      const n = parseInt(String(v).replace(/[^0-9]/g, ""), 10);
+      setEditSettings(s => {
+        const prices = { ...s.prices };
+        prices[container] = [...s.prices[container]];
+        prices[container][idx] = Number.isFinite(n) ? n : 0;
+        return { ...s, prices };
+      });
+    };
+    const toggleFlavor = (key) => setEditSettings(s => {
+      const arr = s.flavorKeys || [];
+      if (arr.includes(key)) return { ...s, flavorKeys: arr.filter(k => k !== key) };
+      return { ...s, flavorKeys: [...arr, key] };
+    });
+
+    return (
+      <div style={{ ...FULL, background: "#f8fafc" }}>
+        <div style={{ background: eth, padding: "16px 20px 18px", color: "white", flexShrink: 0 }}>
+          <button onClick={() => setScreen("main")} style={{ background: "none", border: "none", color: "rgba(255,255,255,0.85)", fontSize: 14, cursor: "pointer", padding: 0, marginBottom: 8 }}>← 이전</button>
+          <h2 style={{ fontSize: 22, fontWeight: 800, margin: 0 }}>설정</h2>
+        </div>
+
+        <div className="scrollY" style={{ flex: 1, overflowY: "auto", padding: "22px 18px 32px" }}>
+          <div style={{ maxWidth: 880, margin: "0 auto" }}>
+            {/* 가게 이름 */}
+            <section style={{ background: "white", borderRadius: 18, padding: 20, marginBottom: 16, boxShadow: "0 4px 18px rgba(15,23,42,.06)" }}>
+              <h3 style={{ fontSize: 16, fontWeight: 800, marginBottom: 12, color: "#334155" }}>가게 이름</h3>
+              <input
+                value={editSettings.storeName}
+                onChange={e => setEditSettings(s => ({ ...s, storeName: e.target.value }))}
+                placeholder="가게 이름"
+                style={{ width: "100%", padding: 14, border: "2px solid #e2e8f0", borderRadius: 12, fontSize: 16, outline: "none" }}
+                onFocus={e => e.target.style.borderColor = eth}
+                onBlur={e => e.target.style.borderColor = "#e2e8f0"}
+              />
+            </section>
+
+            {/* 테마 컬러 */}
+            <section style={{ background: "white", borderRadius: 18, padding: 20, marginBottom: 16, boxShadow: "0 4px 18px rgba(15,23,42,.06)" }}>
+              <h3 style={{ fontSize: 16, fontWeight: 800, marginBottom: 4, color: "#334155" }}>테마 색상</h3>
+              <p style={{ fontSize: 12, color: "#64748b", marginBottom: 14 }}>선택한 색으로 화면 배경까지 함께 바뀝니다</p>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(110px, 1fr))", gap: 12 }}>
+                {PALETTE.map(c => {
+                  const selected = editSettings.themeColor === c.value;
+                  return (
+                    <button key={c.value} onClick={() => setEditSettings(s => ({ ...s, themeColor: c.value }))} style={{
+                      background: bgOf(c), border: selected ? `3px solid ${c.value}` : "3px solid transparent",
+                      borderRadius: 14, padding: "14px 8px", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 8,
+                      boxShadow: selected ? `0 6px 16px ${c.value}55` : "0 2px 8px rgba(15,23,42,.06)",
+                      transition: "all .15s"
+                    }}>
+                      <div style={{ width: 36, height: 36, borderRadius: "50%", background: c.value, boxShadow: "0 2px 6px rgba(0,0,0,0.18)" }} />
+                      <span style={{ fontSize: 13, color: "#1f2937", fontWeight: 700 }}>{c.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* 진동벨 */}
+            <section style={{ background: "white", borderRadius: 18, padding: 20, marginBottom: 16, boxShadow: "0 4px 18px rgba(15,23,42,.06)" }}>
+              <h3 style={{ fontSize: 16, fontWeight: 800, marginBottom: 12, color: "#334155" }}>진동벨</h3>
+              <div style={{ display: "flex", gap: 12 }}>
+                {[{ k: true, l: "사용" }, { k: false, l: "사용 안 함" }].map(o => (
+                  <button key={String(o.k)} onClick={() => setEditSettings(s => ({ ...s, useVibrationBell: o.k }))} style={{
+                    flex: 1, padding: "14px", borderRadius: 12, fontSize: 15, fontWeight: 700, cursor: "pointer",
+                    border: `2px solid ${editSettings.useVibrationBell === o.k ? eth : "#e2e8f0"}`,
+                    background: editSettings.useVibrationBell === o.k ? `${eth}18` : "white",
+                    color: editSettings.useVibrationBell === o.k ? eth : "#475569"
+                  }}>{o.l}</button>
+                ))}
+              </div>
+            </section>
+
+            {/* 가격 매트릭스 */}
+            <section style={{ background: "white", borderRadius: 18, padding: 20, marginBottom: 16, boxShadow: "0 4px 18px rgba(15,23,42,.06)" }}>
+              <h3 style={{ fontSize: 16, fontWeight: 800, marginBottom: 4, color: "#334155" }}>가격</h3>
+              <p style={{ fontSize: 12, color: "#64748b", marginBottom: 14 }}>콘과 컵 각각 1가지 / 2가지 / 3가지 맛 가격을 설정해 주세요</p>
+              {["cone", "cup"].map(c => (
+                <div key={c} style={{ background: `${eth}08`, borderRadius: 12, padding: 14, marginBottom: 10, border: `1.5px solid ${eth}25` }}>
+                  <div style={{ fontSize: 14, fontWeight: 800, color: "#334155", marginBottom: 10 }}>
+                    {c === "cone" ? "🍦 콘" : "🥣 컵"}
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
+                    {[0, 1, 2].map(i => (
+                      <div key={i}>
+                        <div style={{ fontSize: 11, color: "#64748b", fontWeight: 700, marginBottom: 4 }}>{i + 1}가지 맛</div>
+                        <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                          <input
+                            type="number"
+                            value={editSettings.prices[c][i]}
+                            onChange={e => togglePrice(c, i, e.target.value)}
+                            style={{ flex: 1, padding: "8px 10px", border: "1.5px solid #cbd5e1", borderRadius: 8, fontSize: 14, outline: "none", textAlign: "right", background: "white" }}
+                          />
+                          <span style={{ fontSize: 12, color: "#475569" }}>원</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </section>
+
+            {/* 판매 메뉴 (맛 리스트, 드래그 정렬) */}
+            <section style={{ background: "white", borderRadius: 18, padding: 20, marginBottom: 16, boxShadow: "0 4px 18px rgba(15,23,42,.06)" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6 }}>
+                <h3 style={{ fontSize: 16, fontWeight: 800, color: "#334155" }}>판매 맛</h3>
+                <span style={{ fontSize: 13, color: flavorKeys.length < 1 ? "#dc2626" : "#64748b", fontWeight: 700 }}>{flavorKeys.length}개 선택 (최소 1개)</span>
+              </div>
+              <div style={{ background: `${eth}10`, border: `1.5px dashed ${eth}70`, borderRadius: 10, padding: "9px 13px", margin: "8px 0 14px", display: "flex", alignItems: "center", gap: 10 }}>
+                <span style={{ fontSize: 18, color: eth, fontWeight: 900 }}>↕</span>
+                <span style={{ fontSize: 12.5, color: "#334155", fontWeight: 700 }}>왼쪽 손잡이(⋮⋮)를 잡고 끌어서 순서를 바꿀 수 있어요</span>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {flavorKeys.map((k, idx) => {
+                  const f = flavorMap[k];
+                  if (!f) return null;
+                  const isDragging = dragState && dragState.fromIdx === idx;
+                  const showLine = dragState && dragState.fromIdx !== idx && dragState.currentIdx === idx;
+                  const lineAtTop = showLine && dragState.fromIdx > idx;
+                  const lineAtBottom = showLine && dragState.fromIdx < idx;
+                  return (
+                    <div key={k} data-flavor-row={idx} style={{ position: "relative" }}>
+                      {lineAtTop && <div style={{ position: "absolute", top: -6, left: 0, right: 0, height: 4, background: eth, borderRadius: 2, boxShadow: `0 0 10px ${eth}aa`, zIndex: 5 }} />}
+                      <div style={{
+                        display: "flex", alignItems: "center", gap: 10, padding: 10,
+                        border: `2px solid ${isDragging ? eth : eth + "30"}`,
+                        background: isDragging ? `${eth}22` : `${eth}08`,
+                        borderRadius: 12,
+                        opacity: isDragging ? 0.55 : 1,
+                        transform: isDragging ? "scale(0.98)" : "scale(1)",
+                        transition: isDragging ? "none" : "opacity .15s, background .15s, border-color .15s, transform .15s",
+                        userSelect: "none"
+                      }}>
+                        <div
+                          onPointerDown={startDrag(idx)}
+                          title="드래그하여 순서를 바꿀 수 있어요"
+                          style={{
+                            display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2,
+                            width: 32, height: 48, color: eth,
+                            cursor: isDragging ? "grabbing" : "grab",
+                            touchAction: "none", userSelect: "none", flexShrink: 0,
+                            background: `${eth}20`, borderRadius: 8, lineHeight: 1
+                          }}
+                        >
+                          <span style={{ fontSize: 16, fontWeight: 900, letterSpacing: -3 }}>⋮⋮</span>
+                          <span style={{ fontSize: 9, fontWeight: 800 }}>이동</span>
+                        </div>
+                        <img src={f.image} alt="" style={{ width: 50, height: 50, objectFit: "contain", borderRadius: 10, background: "#f1f5f9", flexShrink: 0 }} />
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontSize: 15, fontWeight: 700, color: "#0f172a" }}>{f.name}</div>
+                        </div>
+                        <button onClick={() => toggleFlavor(k)} disabled={flavorKeys.length <= 1} style={{ width: 32, height: 32, border: "none", borderRadius: 8, background: flavorKeys.length <= 1 ? "#f1f5f9" : "#fee2e2", color: flavorKeys.length <= 1 ? "#cbd5e1" : "#dc2626", cursor: flavorKeys.length <= 1 ? "default" : "pointer", fontSize: 16, fontWeight: 800, flexShrink: 0 }}>−</button>
+                      </div>
+                      {lineAtBottom && <div style={{ position: "absolute", bottom: -6, left: 0, right: 0, height: 4, background: eth, borderRadius: 2, boxShadow: `0 0 10px ${eth}aa`, zIndex: 5 }} />}
+                    </div>
+                  );
+                })}
+              </div>
+              {disabledFlavors.length > 0 && (
+                <>
+                  <div style={{ height: 1, background: "#e2e8f0", margin: "18px 0 14px" }} />
+                  <h4 style={{ fontSize: 13, fontWeight: 700, marginBottom: 10, color: "#64748b" }}>추가할 수 있는 맛</h4>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 8 }}>
+                    {disabledFlavors.map(f => (
+                      <button key={f.key} onClick={() => toggleFlavor(f.key)} style={{
+                        display: "flex", alignItems: "center", gap: 8, padding: 8,
+                        border: "1.5px dashed #cbd5e1", background: "white", borderRadius: 10, cursor: "pointer", textAlign: "left"
+                      }}>
+                        <img src={f.image} alt="" style={{ width: 36, height: 36, objectFit: "contain", borderRadius: 6, background: "#f1f5f9" }} />
+                        <span style={{ fontSize: 13, color: "#334155", fontWeight: 600, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.name}</span>
+                        <span style={{ color: eth, fontWeight: 800, fontSize: 18 }}>+</span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </section>
+
+            <button onClick={saveSettings} style={{
+              background: eth, color: "white", border: "none", borderRadius: 14,
+              padding: 18, fontSize: 17, fontWeight: 800, width: "100%", cursor: "pointer",
+              boxShadow: `0 8px 22px ${eth}55`
+            }}>저장하기</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ───────────────── BUILD (컨테이너 + 사이즈 + 카트) ─────────────────
+  if (screen === "build") {
+    const containerSelected = !!currentBuild.container;
+    return (
+      <div style={{ ...FULL, background: BG }}>
+        {/* 헤더 */}
+        <div style={{ background: th, color: "white", padding: "14px 18px", display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
+          <button onClick={() => setScreen("main")} style={{ background: "rgba(255,255,255,.18)", border: "none", color: "white", padding: "8px 12px", borderRadius: 8, cursor: "pointer", fontSize: 14 }}>← 이전</button>
+          <h2 style={{ flex: 1, fontSize: 20, fontWeight: 800, margin: 0 }}>
+            {orderType === "eatin" ? "🥄 먹고 가기" : "🥡 포장하기"}
+          </h2>
+        </div>
+
+        {/* 선택 영역 */}
+        <div className="scrollY" style={{ flex: 1, overflowY: "auto", padding: "20px 16px", minHeight: 0 }}>
+          <div style={{ maxWidth: 760, margin: "0 auto" }}>
+            <div style={{ fontSize: "clamp(15px, 2vw, 18px)", fontWeight: 800, color: "#334155", marginBottom: 12 }}>
+              1. 어디에 담을까요?
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 14, marginBottom: 24 }}>
+              {CONTAINERS.map(c => {
+                const sel = currentBuild.container === c.key;
+                return (
+                  <button key={c.key} onClick={() => selectContainer(c.key)} style={{
+                    background: sel ? `${th}15` : "white",
+                    border: `3px solid ${sel ? th : "white"}`,
+                    borderRadius: 20, padding: "16px 12px 18px", cursor: "pointer",
+                    display: "flex", flexDirection: "column", alignItems: "center", gap: 8,
+                    boxShadow: sel ? `0 10px 24px ${th}45` : "0 4px 14px rgba(15,23,42,.08)",
+                    transition: "all .15s"
+                  }}>
+                    <img src={c.image} alt="" style={{ width: "clamp(80px, 14vw, 130px)", height: "clamp(80px, 14vw, 130px)", objectFit: "contain" }} />
+                    <span style={{ fontSize: "clamp(18px, 2.4vw, 24px)", fontWeight: 900, color: sel ? th : "#0f172a" }}>{c.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {containerSelected && (
+              <div style={{ animation: "slideUp .25s ease both" }}>
+                <div style={{ fontSize: "clamp(15px, 2vw, 18px)", fontWeight: 800, color: "#334155", marginBottom: 12 }}>
+                  2. 몇 가지 맛으로 드릴까요?
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
+                  {[1, 2, 3].map(n => {
+                    const price = settings.prices[currentBuild.container][n - 1];
+                    return (
+                      <button key={n} onClick={() => selectScoopCount(n)} style={{
+                        background: "white", border: `2.5px solid ${th}`, borderRadius: 16,
+                        padding: "18px 8px", cursor: "pointer",
+                        display: "flex", flexDirection: "column", alignItems: "center", gap: 6,
+                        boxShadow: `0 6px 18px ${th}26`,
+                        transition: "transform .15s"
+                      }}
+                      onMouseDown={e => e.currentTarget.style.transform = "scale(.97)"}
+                      onMouseUp={e => e.currentTarget.style.transform = "scale(1)"}
+                      onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}
+                      >
+                        <div style={{ display: "flex", gap: 2 }}>
+                          {[...Array(3)].map((_, i) => (
+                            <span key={i} style={{ fontSize: 22, opacity: i < n ? 1 : 0.18 }}>🍨</span>
+                          ))}
+                        </div>
+                        <div style={{ fontSize: "clamp(14px, 1.8vw, 17px)", fontWeight: 900, color: "#0f172a" }}>{n}가지 맛</div>
+                        <div style={{ fontSize: "clamp(13px, 1.7vw, 15px)", fontWeight: 800, color: th }}>{fmtMoney(price)}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* 하단 카트 + 다음 버튼 */}
+        <div style={{
+          flexShrink: 0, background: "white",
+          boxShadow: "0 -10px 30px rgba(15,23,42,.10)", borderTop: `2px solid ${th}30`,
+          height: "clamp(170px, 24vh, 220px)", display: "flex"
+        }}>
+          <div style={{ flex: "1 1 60%", display: "flex", flexDirection: "column", minWidth: 0, padding: "10px 12px 10px 14px" }}>
+            <div style={{ fontSize: 13, fontWeight: 800, color: "#475569", marginBottom: 8, flexShrink: 0 }}>
+              담은 메뉴 {cart.length > 0 && <span style={{ color: th }}>({cart.length}개)</span>}
+            </div>
+            {cart.length === 0 ? (
+              <div style={{ color: "#94a3b8", fontSize: 13, padding: "10px 0", flex: 1, display: "flex", alignItems: "center" }}>아직 담긴 메뉴가 없어요</div>
+            ) : (
+              <div className="scrollY" style={{ flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", gap: 6, paddingRight: 4 }}>
+                {cart.map(it => {
+                  const flavorNames = it.flavorKeys.map(k => flavorMap[k]?.name || k).join(", ");
+                  return (
+                    <div key={it.id} style={{
+                      display: "flex", alignItems: "center", gap: 8,
+                      background: `${th}10`, border: `1.5px solid ${th}35`, borderRadius: 10, padding: "8px 10px"
+                    }}>
+                      <span style={{ fontSize: 18, flexShrink: 0 }}>{it.container === "cone" ? "🍦" : "🥣"}</span>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontSize: 12.5, fontWeight: 800, color: "#0f172a" }}>
+                          {it.container === "cone" ? "콘" : "컵"} ({it.scoopCount}가지 맛)
+                        </div>
+                        <div style={{ fontSize: 11, color: "#64748b", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{flavorNames}</div>
+                      </div>
+                      <button onClick={() => removeCartItem(it.id)} style={{ width: 24, height: 24, borderRadius: 6, border: "none", background: "transparent", cursor: "pointer", fontSize: 13, color: "#94a3b8" }}>✕</button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+          <div style={{ flex: "0 0 38%", maxWidth: 360, padding: "10px 14px", borderLeft: "1.5px dashed #e2e8f0", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 8 }}>
+            <div style={{ textAlign: "right" }}>
+              <div style={{ fontSize: 12, color: "#64748b", fontWeight: 700 }}>총 금액</div>
+              <div style={{ fontSize: "clamp(20px, 3.4vw, 30px)", fontWeight: 900, color: th, lineHeight: 1.1 }}>{fmtMoney(cartTotal)}</div>
+            </div>
+            <button
+              onClick={proceedToConfirm}
+              disabled={cart.length === 0}
+              style={{
+                background: cart.length === 0 ? "#cbd5e1" : th, color: "white", border: "none",
+                borderRadius: 12, padding: "14px 12px", fontSize: 17, fontWeight: 900,
+                cursor: cart.length === 0 ? "default" : "pointer",
+                boxShadow: cart.length === 0 ? "none" : `0 8px 20px ${th}55`
+              }}
+            >다음</button>
+          </div>
+        </div>
+
+        {/* ─── 담은 직후 팝업 ─── */}
+        {showAddMorePopup && (
+          <div onClick={popupAddMore} style={{
+            position: "fixed", inset: 0, background: "rgba(15,23,42,0.55)", zIndex: 100,
+            display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
+            animation: "fade .15s ease both"
+          }}>
+            <div onClick={e => e.stopPropagation()} style={{
+              background: "white", borderRadius: 24, width: "100%", maxWidth: 420,
+              boxShadow: "0 24px 60px rgba(0,0,0,0.32)",
+              animation: "pop .25s cubic-bezier(0.34, 1.56, 0.64, 1) both",
+              padding: "28px 24px 22px",
+              textAlign: "center"
+            }}>
+              <div style={{ width: 64, height: 64, borderRadius: "50%", background: th, color: "white", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 14px", fontSize: 32, fontWeight: 900, boxShadow: `0 10px 24px ${th}55` }}>✓</div>
+              <div style={{ fontSize: 20, fontWeight: 900, color: "#0f172a", marginBottom: 6 }}>담았어요!</div>
+              <div style={{ fontSize: 14, color: "#475569", fontWeight: 600, marginBottom: 22 }}>더 주문하시겠어요?</div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                <button onClick={popupAddMore} style={{
+                  padding: "16px 12px", borderRadius: 14, border: `2px solid ${th}`,
+                  background: "white", color: th, fontSize: 15, fontWeight: 800, cursor: "pointer"
+                }}>메뉴 더 담기</button>
+                <button onClick={popupGoCheckout} style={{
+                  padding: "16px 12px", borderRadius: 14, border: "none",
+                  background: th, color: "white", fontSize: 15, fontWeight: 900, cursor: "pointer",
+                  boxShadow: `0 8px 20px ${th}55`
+                }}>결제하기</button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ───────────────── FLAVOR (맛 선택) ─────────────────
+  if (screen === "flavor") {
+    const flavorKeys = settings.flavorKeys || [];
+    const flavorList = flavorKeys.map(k => flavorMap[k]).filter(Boolean);
+    const need = currentBuild.scoopCount;
+    const picked = currentFlavors.length;
+    const done = picked === need;
+    return (
+      <div style={{ ...FULL, background: BG }}>
+        <div style={{ background: th, color: "white", padding: "14px 18px", display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
+          <button onClick={cancelFlavor} style={{ background: "rgba(255,255,255,.18)", border: "none", color: "white", padding: "8px 12px", borderRadius: 8, cursor: "pointer", fontSize: 14 }}>← 이전</button>
+          <h2 style={{ flex: 1, fontSize: 18, fontWeight: 800, margin: 0 }}>
+            {currentBuild.container === "cone" ? "🍦 콘" : "🥣 컵"} · {need}가지 맛
+          </h2>
+        </div>
+
+        {/* 맛 그리드 */}
+        <div className="scrollY" style={{ flex: 1, overflowY: "auto", padding: "14px 12px", minHeight: 0 }}>
+          <div style={{
+            display: "grid", gridTemplateColumns: "repeat(3, 1fr)",
+            gap: "clamp(8px, 1.4vw, 14px)", maxWidth: 1100, margin: "0 auto"
+          }}>
+            {flavorList.map(f => {
+              const count = currentFlavors.filter(k => k === f.key).length;
+              const disabled = done;
+              return (
+                <button key={f.key} onClick={() => addFlavor(f.key)} disabled={disabled} style={{
+                  background: "white", border: count > 0 ? `3px solid ${th}` : "3px solid white",
+                  borderRadius: 16, padding: "10px 10px 12px",
+                  cursor: disabled ? "default" : "pointer", textAlign: "center",
+                  boxShadow: count > 0 ? `0 10px 22px ${th}40` : "0 4px 14px rgba(15,23,42,.08)",
+                  transition: "transform .15s, box-shadow .2s", position: "relative",
+                  display: "flex", flexDirection: "column", alignItems: "center", gap: 8,
+                  opacity: disabled && count === 0 ? 0.5 : 1
+                }}
+                onMouseDown={e => !disabled && (e.currentTarget.style.transform = "scale(.97)")}
+                onMouseUp={e => e.currentTarget.style.transform = "scale(1)"}
+                onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}
+                >
+                  {count > 0 && (
+                    <span style={{ position: "absolute", top: 6, right: 6, background: th, color: "white", width: 28, height: 28, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 900, boxShadow: `0 4px 10px ${th}66`, zIndex: 4 }}>{count}</span>
+                  )}
+                  <img src={f.image} alt="" loading="lazy" style={{
+                    width: "100%", aspectRatio: "1/1", objectFit: "contain", borderRadius: 12, background: "#f1f5f9"
+                  }} />
+                  <div style={{ fontSize: "clamp(13px, 1.7vw, 16px)", fontWeight: 800, color: "#0f172a" }}>{f.name}</div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* 하단: 선택한 맛 슬롯 + 담기 */}
+        <div style={{
+          flexShrink: 0, background: "white",
+          boxShadow: "0 -10px 30px rgba(15,23,42,.10)", borderTop: `2px solid ${th}30`,
+          padding: "12px 16px 16px"
+        }}>
+          <div style={{ maxWidth: 760, margin: "0 auto" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 8 }}>
+              <div style={{ fontSize: 13, fontWeight: 800, color: "#475569" }}>선택한 맛</div>
+              <div style={{ fontSize: 13, fontWeight: 800, color: done ? th : "#94a3b8" }}>{picked}/{need}</div>
+            </div>
+            <div style={{ display: "flex", gap: 10, justifyContent: "center", marginBottom: 12 }}>
+              {[...Array(need)].map((_, i) => {
+                const k = currentFlavors[i];
+                const f = k ? flavorMap[k] : null;
+                return (
+                  <button key={i} onClick={() => f && removeFlavorAt(i)} style={{
+                    width: "clamp(60px, 14vw, 84px)", height: "clamp(60px, 14vw, 84px)",
+                    borderRadius: "50%",
+                    border: f ? `3px solid ${th}` : `3px dashed ${th}55`,
+                    background: f ? "white" : `${th}08`,
+                    cursor: f ? "pointer" : "default",
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                    padding: 6, position: "relative",
+                    boxShadow: f ? `0 6px 16px ${th}33` : "none",
+                    transition: "all .2s"
+                  }}>
+                    {f ? (
+                      <>
+                        <img src={f.image} alt="" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
+                        <span style={{
+                          position: "absolute", top: -4, right: -4, width: 22, height: 22, borderRadius: "50%",
+                          background: "#dc2626", color: "white", fontSize: 12, fontWeight: 900,
+                          display: "flex", alignItems: "center", justifyContent: "center",
+                          boxShadow: "0 2px 6px rgba(220,38,38,.4)"
+                        }}>✕</span>
+                      </>
+                    ) : (
+                      <span style={{ color: `${th}80`, fontSize: 22, fontWeight: 900 }}>?</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              onClick={confirmAddToCart}
+              disabled={!done}
+              style={{
+                width: "100%", background: done ? th : "#cbd5e1", color: "white", border: "none",
+                borderRadius: 14, padding: "16px", fontSize: 17, fontWeight: 900,
+                cursor: done ? "pointer" : "default",
+                boxShadow: done ? `0 8px 22px ${th}55` : "none"
+              }}
+            >담기</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ───────────────── CONFIRM (주문 확인) ─────────────────
+  if (screen === "confirm") {
+    const totalQty = cart.reduce((s, it) => s + it.scoopCount, 0);
+    return (
+      <div style={{ ...FULL, background: BG }}>
+        <div style={{ background: th, color: "white", padding: "14px 18px", display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
+          <button onClick={() => setScreen("build")} style={{ background: "rgba(255,255,255,.18)", border: "none", color: "white", padding: "8px 14px", borderRadius: 8, cursor: "pointer", fontSize: 14, fontWeight: 700 }}>← 돌아가기</button>
+          <h2 style={{ flex: 1, fontSize: 20, fontWeight: 800, margin: 0, textAlign: "center", marginRight: 90 }}>주문 확인</h2>
+        </div>
+
+        <div style={{ flexShrink: 0, padding: "20px 18px 10px", textAlign: "center" }}>
+          <div style={{ fontSize: "clamp(20px, 3vw, 26px)", fontWeight: 900, color: "#0f172a" }}>주문한 메뉴를 확인해 주세요</div>
+          <div style={{ fontSize: 13, color: "#475569", marginTop: 4, fontWeight: 600 }}>
+            {orderType === "eatin" ? "🥄 먹고 가기" : "🥡 포장하기"} · 총 {cart.length}개
+          </div>
+        </div>
+
+        <div className="scrollY" style={{ flex: 1, overflowY: "auto", padding: "10px 16px 16px", minHeight: 0 }}>
+          <div style={{ maxWidth: 720, margin: "0 auto", display: "flex", flexDirection: "column", gap: 10 }}>
+            {/* 카트 항목 */}
+            {cart.map(it => (
+              <div key={it.id} style={{
+                background: "white", borderRadius: 16, padding: 12,
+                display: "flex", alignItems: "center", gap: 14,
+                boxShadow: "0 4px 14px rgba(15,23,42,.08)",
+                border: `2px solid ${th}25`,
+                animation: "slideUp .25s ease both"
+              }}>
+                <div style={{ fontSize: "clamp(28px, 5vw, 42px)", flexShrink: 0 }}>{it.container === "cone" ? "🍦" : "🥣"}</div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 11, color: th, fontWeight: 800, marginBottom: 2 }}>{it.container === "cone" ? "콘" : "컵"} · {it.scoopCount}가지 맛</div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 4 }}>
+                    {it.flavorKeys.map((k, i) => {
+                      const f = flavorMap[k];
+                      if (!f) return null;
+                      return (
+                        <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 4, background: `${th}12`, color: th, fontSize: 12, fontWeight: 800, padding: "3px 8px", borderRadius: 999 }}>
+                          <img src={f.image} alt="" style={{ width: 18, height: 18, objectFit: "contain" }} />
+                          {f.name}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div style={{ flexShrink: 0, textAlign: "right" }}>
+                  <div style={{ fontSize: "clamp(15px, 2.2vw, 19px)", fontWeight: 900, color: th }}>{fmtMoney(cartItemPrice(it))}</div>
+                </div>
+              </div>
+            ))}
+
+            {/* 수저 개수 */}
+            <div style={{ background: "white", borderRadius: 16, padding: 16, boxShadow: "0 4px 14px rgba(15,23,42,.08)", border: `2px solid ${th}25`, marginTop: 6 }}>
+              <div style={{ fontSize: 14, fontWeight: 800, color: "#334155", marginBottom: 10 }}>🥄 수저 개수</div>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 16 }}>
+                <button onClick={() => setSpoonCount(s => Math.max(0, s - 1))} style={{
+                  width: 44, height: 44, borderRadius: 12, border: `2px solid ${th}`, background: "white", color: th,
+                  fontSize: 22, fontWeight: 900, cursor: "pointer"
+                }}>−</button>
+                <span style={{ fontSize: 28, fontWeight: 900, color: th, minWidth: 48, textAlign: "center" }}>{spoonCount}</span>
+                <button onClick={() => setSpoonCount(s => s + 1)} style={{
+                  width: 44, height: 44, borderRadius: 12, border: "none", background: th, color: "white",
+                  fontSize: 22, fontWeight: 900, cursor: "pointer", boxShadow: `0 4px 12px ${th}55`
+                }}>+</button>
+              </div>
+            </div>
+
+            {/* 포장 시간 (포장하기일 때만) */}
+            {orderType === "takeout" && (
+              <div style={{ background: "white", borderRadius: 16, padding: 16, boxShadow: "0 4px 14px rgba(15,23,42,.08)", border: `2px solid ${th}25` }}>
+                <div style={{ fontSize: 14, fontWeight: 800, color: "#334155", marginBottom: 10 }}>🕒 이동 시간</div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
+                  {[10, 20, 30].map(t => {
+                    const sel = pickupTime === t;
+                    return (
+                      <button key={t} onClick={() => setPickupTime(t)} style={{
+                        padding: "14px 8px", borderRadius: 12,
+                        border: `2px solid ${sel ? th : "#e2e8f0"}`,
+                        background: sel ? `${th}15` : "white",
+                        cursor: "pointer", fontSize: 16, fontWeight: 900,
+                        color: sel ? th : "#475569",
+                        boxShadow: sel ? `0 4px 12px ${th}33` : "none",
+                        transition: "all .12s"
+                      }}>{t}분</button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* 하단 고정 */}
+        <div style={{
+          flexShrink: 0, background: "white",
+          boxShadow: "0 -10px 30px rgba(15,23,42,.10)", borderTop: `2px solid ${th}30`,
+          padding: "14px 18px"
+        }}>
+          <div style={{ maxWidth: 720, margin: "0 auto", display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+            <div style={{ flex: "1 1 auto", minWidth: 140 }}>
+              <div style={{ fontSize: 13, color: "#64748b", fontWeight: 700 }}>총 결제 금액</div>
+              <div style={{ fontSize: "clamp(24px, 4vw, 34px)", fontWeight: 900, color: th, lineHeight: 1.1 }}>{fmtMoney(cartTotal)}</div>
+            </div>
+            <button onClick={proceedToPay} style={{
+              flex: "1 1 200px", background: th, color: "white", border: "none",
+              borderRadius: 14, padding: "16px 24px", fontSize: 18, fontWeight: 900,
+              cursor: "pointer", boxShadow: `0 8px 22px ${th}55`
+            }}>다음</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ───────────────── PAYMENT METHOD ─────────────────
+  if (screen === "payment-method") return (
+    <div style={{ ...FULL, background: BG }}>
+      <div style={{ background: th, color: "white", padding: "14px 18px", display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
+        <button onClick={() => setScreen("confirm")} style={{ background: "rgba(255,255,255,.18)", border: "none", color: "white", padding: "8px 14px", borderRadius: 8, cursor: "pointer", fontSize: 14, fontWeight: 700 }}>← 이전</button>
+        <h2 style={{ flex: 1, fontSize: 20, fontWeight: 800, margin: 0 }}>결제 방법 선택</h2>
+      </div>
+      <div className="scrollY" style={{ flex: 1, overflowY: "auto", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, minHeight: 0 }}>
+        <div style={{ width: "100%", maxWidth: 820 }}>
+          <div style={{
+            background: `linear-gradient(135deg, ${th}18, ${th}08)`,
+            borderRadius: 20, padding: "26px 22px", marginBottom: 22, textAlign: "center",
+            border: `1.5px solid ${th}30`
+          }}>
+            <div style={{ fontSize: 14, color: "#475569", fontWeight: 700 }}>결제 금액</div>
+            <div style={{ fontSize: "clamp(36px, 5vw, 50px)", fontWeight: 900, color: th, marginTop: 4 }}>{fmtMoney(cartTotal)}</div>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14 }}>
+            {[
+              { k: "cash",  l: "현금",       e: "💵" },
+              { k: "card",  l: "카드",       e: "💳" },
+              { k: "smart", l: "스마트 결제", e: "📱" },
+            ].map(b => (
+              <button key={b.k} onClick={() => doPay(b.k)} style={{
+                background: "white", border: `3px solid ${th}`, borderRadius: 18,
+                padding: "26px 12px", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 10,
+                boxShadow: `0 8px 22px ${th}26`, transition: "transform .15s"
+              }}
+              onMouseDown={e => e.currentTarget.style.transform = "scale(.97)"}
+              onMouseUp={e => e.currentTarget.style.transform = "scale(1)"}
+              onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}
+              >
+                <span style={{ fontSize: "clamp(38px, 5vw, 56px)" }}>{b.e}</span>
+                <span style={{ fontSize: "clamp(14px, 2vw, 20px)", fontWeight: 900, color: "#0f172a" }}>{b.l}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  // ───────────────── PROCESSING ─────────────────
+  if (screen === "processing") {
+    const msg = paymentMethod === "cash"  ? "현금을 투입구에 넣어 주세요"
+              : paymentMethod === "card"  ? "카드를 카드 리더기에 넣어 주세요"
+              :                              "카드 리더기에 스마트폰 뒷면을 대 주세요";
+    return (
+      <div style={{ ...FULL, background: BG, alignItems: "center", justifyContent: "center", padding: 24 }}>
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
+          {paymentMethod === "smart" ? (
+            <div style={{ animation: "pop .5s cubic-bezier(0.34, 1.56, 0.64, 1) both", marginBottom: 18 }}>
+              <SmartPaySVG color={th} />
+            </div>
+          ) : (
+            <div style={{ width: 110, height: 110, borderRadius: "50%", background: th, display: "flex", alignItems: "center", justifyContent: "center", boxShadow: `0 14px 36px ${th}55`, marginBottom: 24, animation: "pop .5s cubic-bezier(0.34, 1.56, 0.64, 1) both" }}>
+              <span style={{ fontSize: 52 }}>{paymentMethod === "cash" ? "💵" : "💳"}</span>
+            </div>
+          )}
+          <div style={{ fontSize: "clamp(18px, 2.8vw, 24px)", fontWeight: 900, color: th, marginBottom: 8, padding: "0 18px" }}>{msg}</div>
+          <div style={{ color: "#475569", fontSize: 14, marginBottom: 24 }}>잠시만 기다려 주세요</div>
+          <div style={{ display: "flex", gap: 10 }}>
+            {[0,1,2].map(i => (
+              <div key={i} style={{ width: 12, height: 12, borderRadius: "50%", background: th, animation: `dotPulse 1.4s ease-in-out ${i * 0.28}s infinite` }} />
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ───────────────── DONE ─────────────────
+  if (screen === "done") return (
+    <div style={{ ...FULL, background: BG, alignItems: "center", justifyContent: "center", padding: 24 }}>
+      <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", width: "100%" }}>
+        <div style={{ background: "white", borderRadius: 26, padding: "40px 32px", maxWidth: 480, width: "100%", textAlign: "center", boxShadow: "0 14px 36px rgba(15,23,42,.12)", animation: "pop .5s cubic-bezier(0.34, 1.56, 0.64, 1) both" }}>
+          <div style={{ width: 80, height: 80, borderRadius: "50%", background: th, display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontSize: 40, margin: "0 auto 18px", boxShadow: `0 10px 26px ${th}55` }}>✓</div>
+          <div style={{ fontSize: 22, fontWeight: 800, color: "#0f172a", marginBottom: 6 }}>결제가 완료되었습니다</div>
+          <div style={{ fontSize: 13, color: "#64748b", marginBottom: 18 }}>주문 번호</div>
+          <div style={{ fontSize: "clamp(70px, 14vw, 110px)", fontWeight: 900, color: th, lineHeight: 1, letterSpacing: "-3px", marginBottom: 18 }}>{orderNo}번</div>
+          <div style={{
+            background: `${th}15`, color: th, borderRadius: 14, padding: "14px 18px",
+            fontSize: "clamp(15px, 2.2vw, 17px)", fontWeight: 800, border: `1.5px solid ${th}30`
+          }}>
+            {settings.useVibrationBell
+              ? "🔔 진동벨을 하나 가져가세요"
+              : "📣 주문 번호로 불러 드리겠습니다"}
+          </div>
+          <div style={{ marginTop: 18, fontSize: 12, color: "#94a3b8" }}>잠시 후 메인 화면으로 돌아갑니다</div>
+        </div>
+      </div>
+    </div>
+  );
+
+  return null;
+}
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(<IceCreamKiosk />);
+  </script>
+</body>
+</html>
